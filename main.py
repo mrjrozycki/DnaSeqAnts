@@ -14,7 +14,11 @@ def odczytajDane():
     return ciagi
 
 
-# Kara doliczana, gdy dwa ciagi w ogole na siebie nie nachodza.
+# Pokrycie 1 znaku to zbyt slaby laczik, zeby go w ogole rozwazac - liczymy je
+# tak samo jak brak pokrycia. To celowy wybor (dawne "if i == 9: return i + 10"),
+# tylko wyrazony przez dlugosc fragmentu, a nie zaszyta dziewiatke.
+MIN_UZYTECZNE_POKRYCIE = 2
+# Kara doliczana, gdy nie ma uzytecznego pokrycia.
 KARA_BRAK_POKRYCIA = 10
 
 
@@ -23,7 +27,7 @@ def policzOdelegloscPrzod(a, b):
         return np.inf
     # Szukamy najdluzszego pokrycia: sufiks a == prefiks b.
     # Odlegloscia jest liczba nowych znakow, ktore b dodaje do a.
-    for pokrycie in range(min(len(a), len(b)), 0, -1):
+    for pokrycie in range(min(len(a), len(b)), MIN_UZYTECZNE_POKRYCIE - 1, -1):
         if a[len(a) - pokrycie:] == b[:pokrycie]:
             return len(b) - pokrycie
     return len(b) + KARA_BRAK_POKRYCIA
