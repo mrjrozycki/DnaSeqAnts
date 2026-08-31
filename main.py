@@ -14,18 +14,23 @@ def odczytajDane():
     return ciagi
 
 
+# Pokrycie 1 znaku to zbyt slaby laczik, zeby go w ogole rozwazac - liczymy je
+# tak samo jak brak pokrycia. To celowy wybor (dawne "if i == 9: return i + 10"),
+# tylko wyrazony przez dlugosc fragmentu, a nie zaszyta dziewiatke.
+MIN_UZYTECZNE_POKRYCIE = 2
+# Kara doliczana, gdy nie ma uzytecznego pokrycia.
+KARA_BRAK_POKRYCIA = 10
+
+
 def policzOdelegloscPrzod(a, b):
     if a == b:
         return np.inf
-    for i in range(len(a)):
-        # print(a[i:len(a)],"\n",b[0:len(b)-i])
-        if a[i:len(a)] == b[0:len(b) - i]:
-            # print(i)
-            break
-    if i == 9:
-        return i + 10
-    else:
-        return i
+    # Szukamy najdluzszego pokrycia: sufiks a == prefiks b.
+    # Odlegloscia jest liczba nowych znakow, ktore b dodaje do a.
+    for pokrycie in range(min(len(a), len(b)), MIN_UZYTECZNE_POKRYCIE - 1, -1):
+        if a[len(a) - pokrycie:] == b[:pokrycie]:
+            return len(b) - pokrycie
+    return len(b) + KARA_BRAK_POKRYCIA
 
 
 def policzOdelegloscTyl(a, b):
@@ -76,15 +81,17 @@ potKonce = zsumujWartosciIPokazPotencjalne(przod, ciagi)
 
 
 poczatki = 1
+najkrotszaOgolnie = None
 for i in potPoczatki:
     # print("sprawdzanie nukleotydu początkowego nr ", poczatki)
     poczatki += 1
-    najkrotszaOgolnie = [[0], np.inf]
     ant_colony = AntColony(przod, 100, 20, 30, 0.8, alpha=5,
                            beta=3, poczatek=i, ktoraStrona=1)
     najkrotsza = ant_colony.run()
-    if najkrotsza[1] < najkrotszaOgolnie[1]:
+    if najkrotsza is not None and (najkrotszaOgolnie is None or najkrotsza[1] < najkrotszaOgolnie[1]):
         najkrotszaOgolnie = najkrotsza
+if najkrotszaOgolnie is None:
+    raise SystemExit("Nie znaleziono zadnej trasy od przodu.")
 ile = 1
 ciagKoncowy = ""
 pierwszyWierzcholek = najkrotszaOgolnie[0][0][0]
@@ -93,8 +100,8 @@ ciagKoncowy += ciagi[pierwszyWierzcholek]
 for i in najkrotszaOgolnie[0]:
     dodane = 0
     for k in range(len(ciagi[i[0]])):
-        if ciagi[i[0]][k:len(ciagi[i[0]])] == ciagi[i[1]][0:len(ciagi[i[1]]) - k]:
-            ciagKoncowy += ("|"+ciagi[i[1]][len(ciagi[i[1]]) - k:len(ciagi[i[1]])])
+        if ciagi[i[0]][k:len(ciagi[i[0]])] == ciagi[i[1]][0:len(ciagi[i[0]]) - k]:
+            ciagKoncowy += ("|"+ciagi[i[1]][len(ciagi[i[0]]) - k:len(ciagi[i[1]])])
             dodane = 1
             ile+=1
             break
@@ -108,15 +115,17 @@ print("\nKoszt takiej sekwencji od przodu to:",
       najkrotszaOgolnie[1] - len(najkrotszaOgolnie[0]))
 
 konce = 1
+najkrotszaOgolnie = None
 for i in potKonce:
     # print("sprawdzanie nukleotydu koncowego nr ", konce)
     konce += 1
-    najkrotszaOgolnie = [[0], np.inf]
     ant_colony = AntColony(tyl, 100, 20, 30, 0.8, alpha=5,
                            beta=3, poczatek=i, ktoraStrona=-1)
     najkrotsza = ant_colony.run()
-    if najkrotsza[1] < najkrotszaOgolnie[1]:
+    if najkrotsza is not None and (najkrotszaOgolnie is None or najkrotsza[1] < najkrotszaOgolnie[1]):
         najkrotszaOgolnie = najkrotsza
+if najkrotszaOgolnie is None:
+    raise SystemExit("Nie znaleziono zadnej trasy od tylu.")
 
 trasa = najkrotszaOgolnie[0][::-1]
 trasaGotowa = []
@@ -131,8 +140,8 @@ ciagKoncowy += ciagi[pierwszyWierzcholek]
 for i in trasaGotowa[0]:
     dodane = 0
     for k in range(len(ciagi[i[0]])):
-        if ciagi[i[0]][k:len(ciagi[i[0]])] == ciagi[i[1]][0:len(ciagi[i[1]]) - k]:
-            ciagKoncowy += ("|"+ciagi[i[1]][len(ciagi[i[1]]) - k:len(ciagi[i[1]])])
+        if ciagi[i[0]][k:len(ciagi[i[0]])] == ciagi[i[1]][0:len(ciagi[i[0]]) - k]:
+            ciagKoncowy += ("|"+ciagi[i[1]][len(ciagi[i[0]]) - k:len(ciagi[i[1]])])
             dodane = 1
             ile+=1
             break

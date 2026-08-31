@@ -38,7 +38,7 @@ class AntColony(object):
         powtorzenie = 0
         poprzedniaNajkrotsza = 0
         najkrotszaTrasa = None
-        ogolnieNajkrotszaTrasa = ("placeholder", np.inf)
+        ogolnieNajkrotszaTrasa = None
         print("Aktualny wierzcholek startowy to: ", self.poczatek)
         for i in range(self.iteracje):
             # print("Aktualny wierzcholek startowy to: ", self.poczatek)
@@ -56,14 +56,14 @@ class AntColony(object):
             # print(najkrotszaTrasa)
             print("Obliczono juz: {:.2f}% algorytmu".format(
                 (i + 1) * 100 / self.iteracje))
-            if najkrotszaTrasa[1] < ogolnieNajkrotszaTrasa[1]:
+            if ogolnieNajkrotszaTrasa is None or najkrotszaTrasa[1] < ogolnieNajkrotszaTrasa[1]:
                 ogolnieNajkrotszaTrasa = najkrotszaTrasa
             self.feromon = self.feromon * self.rozkladFeromonu
             if powtorzenie == round(self.iteracje * 0.15):
                 powtorzenie = 0
                 self.feromon = self.feromon * 0
-                for i in range(len(self.feromon)):
-                    self.feromon[i] += 0.25
+                for j in range(len(self.feromon)):
+                    self.feromon[j] += 0.25
                 # print(najkrotszaTrasa)
                 self.znajdzNajlepszyPoczatek(najkrotszaTrasa[0])
                 print("Resetuje wartosci feromonow, a aktualny wierzcholek startowy to: ", self.poczatek)
@@ -104,12 +104,22 @@ class AntColony(object):
         return path
 
     def coDalej(self, feromon, dist, odwiedzone):
+        odwiedzoneLista = list(odwiedzone)
         feromon = np.copy(feromon)
-        feromon[list(odwiedzone)] = 0
+        feromon[odwiedzoneLista] = 0
 
         row = feromon ** self.alpha * ((1.0 / dist) ** self.beta)
+        row[odwiedzoneLista] = 0
 
-        norm_row = row / row.sum()
+        suma = row.sum()
+        if not np.isfinite(suma) or suma <= 0:
+            # Feromon wyparowal do zera (albo wszystkie odleglosci sa
+            # nieskonczone) - losujemy jednostajnie sposrod nieodwiedzonych.
+            row = np.ones(len(row))
+            row[odwiedzoneLista] = 0
+            suma = row.sum()
+
+        norm_row = row / suma
         move = np_choice(self.ileWierzcholkow, 1, p=norm_row)[0]
         return move
 
